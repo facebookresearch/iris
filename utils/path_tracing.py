@@ -290,7 +290,7 @@ def path_tracing(scene,emitter_net,material_net,rays_o,rays_d,dx_du,dy_dv,spp,in
     Le,emit_pdf,valid_next = emitter_net.eval_emitter(position_next,wi,triangle_idx,mat_next['roughness'])
     G = (-normal*wi).sum(-1).abs()\
       / (position-position_next).pow(2).sum(-1).clamp_min(1e-6)
-    G = torch.where(valid_next,G,1)
+    G = torch.where(vis,G,1) # G = 1 only for rays that hit nothing; an emitter hit needs G to put the BSDF pdf in area measure for MIS
     brdf_pdf = brdf_pdf * G[...,None]
     
     w_mis = torch.where((brdf_pdf>0)&(~emit_pdf.isinf()),brdf_pdf*brdf_pdf/(emit_pdf*emit_pdf+brdf_pdf*brdf_pdf),0)
@@ -395,7 +395,7 @@ def path_tracing_single(scene,emitter_net,material_net,rays_o,rays_d,dx_du,dy_dv
     Le,emit_pdf,valid_next = emitter_net.eval_emitter(position_next,wi,triangle_idx,mat_next['roughness'], trace_roughness)
     G = (-normal*wi).sum(-1).abs()\
       / (position-position_next).pow(2).sum(-1).clamp_min(1e-6)
-    G = torch.where(valid_next,G,1)
+    G = torch.where(vis,G,1) # G = 1 only for rays that hit nothing; an emitter hit needs G to put the BSDF pdf in area measure for MIS
     brdf_pdf = brdf_pdf * G[...,None]
     
     w_mis = torch.where((brdf_pdf>0)&(~emit_pdf.isinf()),brdf_pdf*brdf_pdf/(emit_pdf*emit_pdf+brdf_pdf*brdf_pdf),0)
@@ -476,7 +476,7 @@ def trace_indirect(scene,emitter_net,material_net,position,wo,normal,indir_depth
         Le,emit_pdf,valid_next = emitter_net.eval_emitter(position_next,wi,triangle_idx,mat_next['roughness'])
         G = (-normal*wi).sum(-1).abs()\
           / (position-position_next).pow(2).sum(-1).clamp_min(1e-12)
-        G = torch.where(valid_next,G,1)
+        G = torch.where(vis,G,1) # G = 1 only for rays that hit nothing; an emitter hit needs G to put the BSDF pdf in area measure for MIS
         brdf_pdf = brdf_pdf * G[...,None]
         
         w_mis = torch.where((brdf_pdf>0)&(~emit_pdf.isinf()),brdf_pdf*brdf_pdf/(emit_pdf*emit_pdf+brdf_pdf*brdf_pdf),0)
